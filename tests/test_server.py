@@ -6,7 +6,7 @@ import pytest
 from helpers import NOW, FakeUnstop, listing, rules
 from mcp import Client
 
-from unstop_mcp.server import build_server
+from unstop_mcp.server import build_server, main
 
 OPEN = ("hackathons", "open")
 
@@ -130,3 +130,9 @@ def test_match_me_ranks_and_keeps_profile_private(profile):
 def test_listing_in_two_categories_appears_once():
     fake = FakeUnstop({OPEN: [[listing(1)]], ("competitions", "open"): [[listing(1), listing(2)]]})
     assert sorted(ids(ok(fake, "closing_soon", days=30))) == [1, 2]
+
+
+def test_version_flag_prints_and_exits(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["unstop-mcp", "--version"])
+    main()
+    assert capsys.readouterr().out.startswith("unstop-mcp ")

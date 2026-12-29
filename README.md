@@ -8,7 +8,13 @@ Free, read-only, and no Unstop login or API key. This is an unofficial project, 
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/downloads). uv gets the right Python version if you don't have it.
 
-2. Add the server to your app.
+2. Download it. This takes up to a minute and ends by printing a version number:
+
+   ```
+   uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp --version
+   ```
+
+3. Add the server to your app.
 
    **Claude Code**
 
@@ -29,9 +35,7 @@ Free, read-only, and no Unstop login or API key. This is an unofficial project, 
    }
    ```
 
-3. Start a new session, or restart Claude Desktop, and ask: *"Which AI hackathons on Unstop close this week?"*
-
-The first start downloads the server, so it can take a little longer. If the app gives up waiting, run `uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp` once in a terminal, stop it with Ctrl+C when it goes quiet, and try again.
+4. Start a new session, or restart Claude Desktop, and ask: *"Which AI hackathons on Unstop close this week?"*
 
 ## What you can ask
 
@@ -83,11 +87,11 @@ Scores are out of 100: skills 50, interests 20, location 20, eligibility 10. Lis
 ## Update or remove
 
 ```
-uvx --refresh --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+uvx --refresh --from git+https://github.com/balaram753/unstop_mcp unstop-mcp --version
 claude mcp remove unstop -s user
 ```
 
-The first line fetches the latest version. Stop it with Ctrl+C once it goes quiet.
+The first line fetches the latest version. The second removes the server from Claude Code.
 
 ## Develop
 

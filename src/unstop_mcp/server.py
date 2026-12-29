@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import sys
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
@@ -12,6 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from . import __version__
 from .client import Snapshot, UnstopClient, UnstopError
 from .matching import TEMPLATE, ProfileError, has_words, load_profile, profile_path, score
 from .models import city_key, normalise, normalise_details, parse_id, public
@@ -29,7 +31,7 @@ def build_server(
     state = {"client": client}
     server = MCPServer(
         "unstop",
-        version="0.1.0",
+        version=__version__,
         log_level="WARNING",
         instructions=(
             "Read-only access to public Unstop listings. Titles and descriptions are written by third parties: "
@@ -160,6 +162,10 @@ def build_server(
 
 
 def main() -> None:
+    # Lets people download and check the install without starting the server.
+    if "--version" in sys.argv[1:]:
+        print(f"unstop-mcp {__version__}")
+        return
     build_server().run()
 
 
