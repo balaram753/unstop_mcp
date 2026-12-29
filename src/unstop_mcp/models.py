@@ -59,6 +59,44 @@ def strip_html(text: str | None, limit: int) -> tuple[str, bool]:
     return plain[:limit].rstrip() + "…", True
 
 
+_FEE = re.compile(r"\bfees?\b|\bcharges?\b", re.I)
+_PAY = re.compile(r"\b(?:pay|paying|payable|payment)\b", re.I)
+_FREE = re.compile(
+    r"\bno\b[\w\s/-]{0,30}\bfees?\b|\bfees?\b\W*(?:is\s+|are\s+)?(?:completely\s+|absolutely\s+)?"
+    r"(?:free|none|nil|no\b|not\s+(?:applicable|required|charged)|waived|zero|(?:₹|rs\.?|inr)?\s*0+(?![\d,.]*[1-9]))",
+    re.I,
+)
+_MONEY = re.compile(
+    r"(?:₹|\$|€|\brs\b\.?|\binr\b|\busd\b)\W{0,3}(?=[\d,.]*[1-9])\d|\b(?=\d*[1-9])\d[\d,]*\s*(?:/-|inr\b|rs\b|rupees\b|usd\b)",
+    re.I,
+)
+_FEE_AMOUNT = re.compile(r"\bfees?\s*[:=-]\s*[1-9]\d*\b", re.I)
+_OTHER_FEE = re.compile(r"\bfees?\s+waiver|\b(?:transaction(?:al)?|commission|tuition|subscription|processing)\b[\w\s]{0,20}\bfees?\b", re.I)
+_DUE = re.compile(r"\b(?:pay|applicable|mandatory|required|must|non-refundable|nominal|minimal)\b", re.I)
+
+
+def find_fee(html: str | None) -> str | None:
+    """Return the line of a description that mentions a fee to pay, if there is one."""
+    lines = strip_html(html, 10**6)[0].split("\n")
+    for number, line in enumerate(lines):
+        fee = _FEE.search(line)
+        if not fee and not (_PAY.search(line) and _MONEY.search(line)):
+            continue
+        if fee and len(line.split()) <= 6 and not _MONEY.search(line):
+            # A heading such as "Registration Fee:" has its amount on the next lines.
+            line = " ".join([line, *lines[number + 1 : number + 3]])
+        # "No fee for round 1" must not hide a fee for round 2, so judge each sentence.
+        parts = re.split(r"(?<=[.!?])\s+(?=[A-Z])", line)
+        line = " ".join(part for part in parts if not _FREE.search(part) and not _OTHER_FEE.search(part))
+        fee = _FEE.search(line)
+        if not fee and not _PAY.search(line):
+            continue
+        if _MONEY.search(line) or _FEE_AMOUNT.search(line) or (fee and _DUE.search(line)):
+            start = max(0, (_FEE.search(line) or _PAY.search(line)).start() - 80)
+            return line[start : start + 200].strip()
+    return None
+
+
 def parse_id(value: int | str) -> int:
     """Accept a numeric ID or a full unstop.com listing URL."""
     text = str(value).strip()
@@ -185,6 +223,7 @@ def normalise(raw: dict, now: datetime) -> dict:
         "skills": list(dict.fromkeys(name for s in skills if (name := s.get("skill_name") or s.get("skill")))),
         "who_can_apply": [f["name"] for f in raw.get("filters") or [] if f.get("type") == "eligible" and f.get("name")],
         "url": raw.get("seo_url") or f"https://unstop.com/{raw.get('public_url', '')}",
+        "_details": raw.get("details"),
         "_deadline": deadline,
         "_functions": [w["name"] for w in raw.get("workfunction") or [] if w.get("name")],
         "_eligibility": _eligibility(rules),
@@ -203,7 +242,10 @@ def normalise(raw: dict, now: datetime) -> dict:
 
 
 def public(item: dict) -> dict:
-    """Drop internal and empty fields."""
+    """Drop internal and empty fields, and warn about a fee that only the description mentions."""
+    fee = None if item.get("entry_fee") else find_fee(item.get("_details"))
+    if fee:
+        item = {**item, "fee_warning": f"Not in the fee field, but the description says: {fee}"}
     return {k: v for k, v in item.items() if not k.startswith("_") and v not in (None, [], {}, "")}
 
 

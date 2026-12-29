@@ -86,3 +86,35 @@ def test_parse_id_refuses(value):
 
 def test_repeated_skill_tags_are_listed_once():
     assert normalise(listing(skills=["ML", "Python", "ML"]), NOW)["skills"] == ["ML", "Python"]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("<li>Registration Fee: ₹200 per team</li><li>Total Prize Pool: ₹3,000</li>", "Registration Fee: ₹200 per team"),
+    ("<p>Registration Fee</p><p>₹250 per participant.</p>", "₹250 per participant"),
+    ("<p>complete the RSVP process and pay ₹1,000 per team, inclusive of taxes.</p>", "pay ₹1,000 per team"),
+    ("<p>complete the registration payment details (100 INR per team).</p>", "100 INR per team"),
+    ("<p>Registration Fee: Free</p><p>Participation Fee: ₹399 per shortlisted team</p>", "₹399"),
+    ("<p>Students from other colleges: Registration fee is applicable.</p>", "applicable"),
+    ("<p>Entry fee Rs. 500/-</p>", "Rs. 500"),
+    ("<p>Registration Fee</p><p>₹250 each. No fee is required for round 1.</p>", "₹250"),
+    ("<p>Registration fee : 79 per member</p>", "79 per member"),
+    ("<p>Registration Fee</p><p>₹250 per participant. The fee is not refundable.</p>", "₹250"),
+    ("<p>Shortlisted participants pay a participation fee, details later.</p>", "participation fee"),
+])
+def test_fee_only_in_description_is_flagged(text, expected):
+    assert expected in public(normalise(listing(details=text), NOW))["fee_warning"]
+
+
+@pytest.mark.parametrize("text", [
+    None, "<p>Registration Fee: Free</p>", "<p>Registration Fee: Free (₹0).</p>", "<p>Registration fee: ₹0</p>",
+    "<p>There is no registration fee.</p><p>Prize ₹5,000</p>", "<p>Fee: none.</p>", "<p>Registration Fee:</p><p>Free</p>",
+    "<p>Registration Fee: Free. Prize pool ₹5,000.</p>", "<p>Transaction Fee: US$10 per trade</p>", "<p>The fee waiver covers one exam (₹1,500).</p>",
+    "<p>Stated Value: $22 per Participant.</p>", "<p>Total Prize Pool: ₹30,000</p>", "<p>Submit one PDF per team.</p>",
+])
+def test_free_events_are_not_flagged(text):
+    assert "fee_warning" not in public(normalise(listing(details=text), NOW))
+
+
+def test_no_warning_when_the_fee_is_already_listed():
+    item = public(normalise(listing(details="<p>Fee: ₹500</p>", payment_services=[{"amount": 500}]), NOW))
+    assert item["entry_fee"] == [500] and "fee_warning" not in item

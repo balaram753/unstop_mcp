@@ -136,3 +136,27 @@ def test_version_flag_prints_and_exits(monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["unstop-mcp", "--version"])
     main()
     assert capsys.readouterr().out.startswith("unstop-mcp ")
+
+
+def test_tool_definitions_use_plain_types_for_picky_agents():
+    async def run():
+        async with Client(build_server(FakeUnstop().client())) as client:
+            return (await client.list_tools()).tools
+
+    for tool in asyncio.run(run()):
+        text = json.dumps(tool.input_schema)
+        assert not any(word in text for word in ("anyOf", "oneOf", "$ref", "null")), (tool.name, text)
+
+
+def test_agents_may_send_nulls_and_numeric_ids():
+    fake = FakeUnstop({OPEN: [[listing(1)]]}, details={7: listing(7)})
+    assert ids(ok(fake, "search_opportunities", keyword=None, mode=None, city=None)) == [1]
+    assert ok(fake, "get_opportunity", id_or_url=7)["id"] == 7
+    assert ok(fake, "get_opportunity", id_or_url="7")["id"] == 7
+
+
+def test_fee_warning_shows_in_search_and_details():
+    paid = listing(7, details="<p>Entry Fee: ₹100 per team</p>")
+    fake = FakeUnstop({OPEN: [[paid]]}, details={7: paid})
+    assert "₹100" in ok(fake, "search_opportunities")["results"][0]["fee_warning"]
+    assert "₹100" in ok(fake, "get_opportunity", id_or_url=7)["fee_warning"]

@@ -1,7 +1,7 @@
 [project]
 name = "unstop-mcp"
 dynamic = ["version"]
-description = "Unofficial read-only MCP server for public Unstop opportunities"
+description = "Unofficial read-only MCP server for public Unstop opportunities, for any AI agent"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
