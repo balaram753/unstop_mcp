@@ -49,12 +49,6 @@ agy mcp add unstop -- unstop-mcp
 gemini mcp add --scope user unstop unstop-mcp
 ```
 
-**OpenCode 2**
-
-```
-opencode mcp add --global unstop -- unstop-mcp
-```
-
 ### Config file
 
 Antigravity, Cursor, Windsurf, Claude Desktop and many others use this format. If the file already has an `mcpServers` section, add only the `unstop` part to it.
@@ -85,6 +79,22 @@ Antigravity, Cursor, Windsurf, Claude Desktop and many others use this format. I
     "unstop": {
       "command": "unstop-mcp",
       "args": []
+    }
+  }
+}
+```
+
+**OpenCode 2** has its own format. Put this in `~/.config/opencode/opencode.json`, or in `opencode.json` in a project. Keep the `protocol` line: without it, OpenCode can give up while the server is still starting.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "unstop": {
+        "type": "local",
+        "command": ["unstop-mcp"],
+        "protocol": "legacy"
+      }
     }
   }
 }
