@@ -10,11 +10,14 @@ Free, read-only, and no Unstop login or API key. This is an unofficial project, 
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Git](https://git-scm.com/downloads). uv gets the right Python version if you don't have it.
 
-2. Download it. This takes up to a minute and ends by printing a version number:
+2. Install the server, then check that it prints a version number:
 
    ```
-   uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp --version
+   uv tool install git+https://github.com/balaram753/unstop_mcp
+   unstop-mcp --version
    ```
+
+   The first run can take a while. If the second command isn't found, run `uv tool update-shell` and open a new terminal.
 
 3. Add it to your agent, using the matching section below.
 
@@ -25,31 +28,31 @@ Free, read-only, and no Unstop login or API key. This is an unofficial project, 
 **Claude Code**
 
 ```
-claude mcp add --scope user unstop -- uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+claude mcp add --scope user unstop -- unstop-mcp
 ```
 
 **Codex**
 
 ```
-codex mcp add unstop -- uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+codex mcp add unstop -- unstop-mcp
 ```
 
 **Antigravity CLI**
 
 ```
-agy mcp add unstop -- uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+agy mcp add unstop -- unstop-mcp
 ```
 
 **Gemini CLI**
 
 ```
-gemini mcp add --scope user unstop uvx -- --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+gemini mcp add --scope user unstop unstop-mcp
 ```
 
 **OpenCode 2**
 
 ```
-opencode mcp add --global unstop -- uvx --from git+https://github.com/balaram753/unstop_mcp unstop-mcp
+opencode mcp add --global unstop -- unstop-mcp
 ```
 
 ### Config file
@@ -60,8 +63,8 @@ Antigravity, Cursor, Windsurf, Claude Desktop and many others use this format. I
 {
   "mcpServers": {
     "unstop": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/balaram753/unstop_mcp", "unstop-mcp"]
+      "command": "unstop-mcp",
+      "args": []
     }
   }
 }
@@ -80,16 +83,22 @@ Antigravity, Cursor, Windsurf, Claude Desktop and many others use this format. I
 {
   "servers": {
     "unstop": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/balaram753/unstop_mcp", "unstop-mcp"]
+      "command": "unstop-mcp",
+      "args": []
     }
   }
 }
 ```
 
-**Any other agent:** add a local (stdio) MCP server with the command `uvx` and the arguments `--from`, `git+https://github.com/balaram753/unstop_mcp` and `unstop-mcp`.
+**Any other agent:** add a local (stdio) MCP server with the command `unstop-mcp` and no arguments.
 
-If your agent can't find `uvx`, restart it after installing uv, or use the full path to `uvx`. Setup menus and file locations can change, so check your app's MCP docs if one doesn't match.
+### If it doesn't connect
+
+- Restart the agent after installing, so it sees the new command.
+- If it still can't find `unstop-mcp`, use the full path as the command. `uv tool dir --bin` prints the folder it is in.
+- `gemini mcp list` may say "Disconnected" because it waits only 5 seconds. Start Gemini CLI and check with `/mcp` instead.
+- Some agents only start MCP servers in folders you have marked as trusted.
+- Menus and file locations change, so check your app's MCP docs if one doesn't match.
 
 ## What you can ask
 
@@ -141,12 +150,14 @@ Scores are out of 100: skills 50, interests 20, location 20, eligibility 10. Lis
 
 ## Update or remove
 
+Close your agents first, because Windows can't replace a program that is running.
+
 ```
-uvx --refresh --from git+https://github.com/balaram753/unstop_mcp unstop-mcp --version
-claude mcp remove unstop -s user
+uv tool upgrade unstop-mcp
+uv tool uninstall unstop-mcp
 ```
 
-The first line fetches the latest version. The second removes the server from Claude Code; other agents have their own remove command or config entry.
+After uninstalling, also remove `unstop` from your agent, for example with `claude mcp remove unstop -s user`.
 
 ## Develop
 
